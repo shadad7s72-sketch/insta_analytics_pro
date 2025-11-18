@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Instagram Analytics PRO</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<h2>أدخل التوكن</h2>
+<input id="token" style="width:300px">
+<button onclick="loadData()">تحميل البيانات</button>
+<div id="status"></div>
+
+<h3>التحليلات</h3>
+<canvas id="likesChart" width="400" height="200"></canvas>
+<canvas id="commentsChart" width="400" height="200"></canvas>
+
+<button onclick="exportExcel()">تصدير Excel</button>
+
+<script>
+let globalPosts=[];
+
+async function loadData(){
+  document.getElementById('status').innerText="...جاري التحميل";
+  let token=document.getElementById('token').value;
+  let r=await fetch('/api/data',{method:"POST",headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+  let data=await r.json();
+  globalPosts=data.data || [];
+  document.getElementById('status').innerText="تم التحميل";
+
+  drawCharts();
+}
+
+function drawCharts(){
+  const likes=globalPosts.map(p=>p.like_count);
+  const comments=globalPosts.map(p=>p.comments_count);
+  const labels=globalPosts.map(p=>p.timestamp.substring(0,10));
+
+  new Chart(document.getElementById('likesChart'),{
+    type:'line',
+    data:{labels, datasets:[{label:'Likes', data:likes}]}
+  });
+
+  new Chart(document.getElementById('commentsChart'),{
+    type:'bar',
+    data:{labels, datasets:[{label:'Comments', data:comments}]}
+  });
+}
+
+async function exportExcel(){
+  const r=await fetch('/api/export/excel',{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({posts:globalPosts})
+  });
+  const blob=await r.blob();
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download="instagram_data.xlsx";
+  a.click();
+}
+
+</script>
+</body>
+</html>
